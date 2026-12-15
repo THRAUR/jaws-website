@@ -8,13 +8,13 @@ The new website of **Jaws Co., Ltd.** ([www.jaws.com.tw](https://www.jaws.com.tw
 
 ## What this is
 
-Jaws has made FFC/FPC and wire-to-board connectors in Taiwan since 1975. In 2026 I rebuilt its website from scratch: the design, the code, the catalogue, a film on the homepage, eight languages, the tools that let its staff rue to run it, and the move of the domain to the new site. It has been live on jaws.com.tw since 13 September 2026.
+Jaws has made FFC/FPC and wire-to-board connectors in Taiwan since 1975. In 2026 I rebuilt its website from scratch: the design, the code, the catalogue, a film on the homepage, eight languages, the tools that let its staff run it, and the move of the domain to the new site. It has been live on jaws.com.tw since 13 September 2026.
 
 The website's own code is private. This repository holds only the case-study page.
 
 ## Before and after
 
-jaws.com.tw has been online since at least 1999. Before my rebuild it ran a PHP site made and hosted by an outside agency. The case study opens on a before/after you can drag: the agency site as the Internet Archive captured it on 14 May 2026, against the new site.
+jaws.com.tw has been online since at least 1999. Before my rebuild it ran a PHP site made and hosted by an outside agency. The case study opens on a before/after you can scroll or drag: the agency site as the Internet Archive captured it on 14 May 2026, against the new site. As you scroll on, the new site switches to its dark theme and grows into a screen recording of the homepage film.
 
 ## By the numbers
 
@@ -66,7 +66,7 @@ Designed and built by Arthur Danzin. Claude Code was my pair programmer: 325 of 
 
 ## About this page
 
-Static HTML, CSS and vanilla JavaScript: no build step, no tracking, no cookies, no third-party requests. It works without JavaScript and respects reduced-motion settings. Fonts: Space Grotesk and JetBrains Mono, both under the SIL Open Font License (see `assets/fonts/`). The "before" screenshots come from the Internet Archive; the "after" screenshots and the film recording were taken from the live site.
+Static HTML, CSS and vanilla JavaScript: no build step, no libraries, no tracking, no cookies, no third-party requests. The page is scroll-animated: pinned scenes (the before/after hand-off into the film, the eight languages) and drawn diagrams, run by a small script that turns scroll position into CSS variables. Without JavaScript, or with reduced motion turned on, it is a plain static page with the same content. Fonts: Space Grotesk and JetBrains Mono, both under the SIL Open Font License (see `assets/fonts/`). The "before" screenshots come from the Internet Archive; the "after" screenshots and the film recording were taken from the live site on 15 December 2026, in its light and dark themes.
 
 This is an independent case study, not the website of Jaws Co., Ltd.; the Jaws name and logo belong to the company.
 
