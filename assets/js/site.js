@@ -329,7 +329,7 @@
      it stops soon after you do. Left native: pinch-zoom and panning while zoomed,
      sideways drags (the slider), the scrollbar, links, Home/End and find-in-page;
      any scroll this did not make resyncs it. */
-  var SCENE_MAX = .6, FREE_MAX = 1.8;   // top speed, in viewport heights per second
+  var SCENE_MAX = .42, FREE_MAX = 1.3; // top speed, in viewport heights per second
   var LEAD = .45;                       // how far input may run ahead of the page, in viewport heights
   var cs = { cur: window.pageYOffset, tgt: window.pageYOffset, last: 0, running: false };
   function zoomed() { return !!(window.visualViewport && window.visualViewport.scale > 1.01); }
