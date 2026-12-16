@@ -322,6 +322,101 @@
   }
   function request() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
 
+  /* ---------- controlled scroll ----------
+     Wheel, touch and keys move a target; the page glides to it with a top speed,
+     lower inside the pinned scenes, so every visitor sees the animation at the same
+     pace however hard they flick. Input may only run a little ahead of the page, so
+     it stops soon after you do. Left native: pinch-zoom and panning while zoomed,
+     sideways drags (the slider), the scrollbar, links, Home/End and find-in-page;
+     any scroll this did not make resyncs it. */
+  var SCENE_MAX = .6, FREE_MAX = 1.8;   // top speed, in viewport heights per second
+  var LEAD = .45;                       // how far input may run ahead of the page, in viewport heights
+  var cs = { cur: window.pageYOffset, tgt: window.pageYOffset, last: 0, running: false };
+  function zoomed() { return !!(window.visualViewport && window.visualViewport.scale > 1.01); }
+  function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+  function inScene(y) {
+    for (var i = 0; i < scenes.length; i++) {
+      var s = scenes[i];
+      if (y >= s.top - vh * .15 && y <= s.top + s.h - s.ph + vh * .05) return true;
+    }
+    return false;
+  }
+  function syncIfIdle() { if (!cs.running) cs.cur = cs.tgt = window.pageYOffset; }
+  function push(d, lead) {
+    lead = vh * (lead || LEAD);
+    cs.tgt = Math.max(0, Math.min(maxScroll(), cs.tgt + d));
+    if (cs.tgt > cs.cur + lead) cs.tgt = cs.cur + lead;
+    if (cs.tgt < cs.cur - lead) cs.tgt = cs.cur - lead;
+    if (!cs.running) { cs.running = true; cs.last = performance.now(); requestAnimationFrame(glide); }
+  }
+  function glide(now) {
+    if (!cs.running) return;
+    var dt = Math.min(.05, Math.max(.001, (now - cs.last) / 1000)); cs.last = now;
+    var d = cs.tgt - cs.cur;
+    if (Math.abs(d) < .5) { cs.cur = cs.tgt; window.scrollTo(0, cs.cur); cs.running = false; return; }
+    var step = d * (1 - Math.exp(-dt * 7));
+    var cap = (inScene(cs.cur) ? SCENE_MAX : FREE_MAX) * vh * dt;
+    if (step > cap) step = cap; else if (step < -cap) step = -cap;
+    cs.cur += step;
+    window.scrollTo(0, cs.cur);
+    requestAnimationFrame(glide);
+  }
+  // A scroll this did not make (scrollbar, a link, find-in-page, focus): follow it.
+  window.addEventListener('scroll', function () {
+    var y = window.pageYOffset;
+    if (Math.abs(y - cs.cur) > (cs.running ? vh * .25 : 2)) { cs.running = false; cs.cur = cs.tgt = y; }
+  }, { passive: true });
+  window.addEventListener('wheel', function (e) {
+    if (e.ctrlKey || zoomed() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    syncIfIdle();
+    push(e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? vh : 1));
+  }, { passive: false });
+  var touch = null;
+  window.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1 || zoomed()) { touch = null; return; }
+    var p = e.touches[0];
+    // a finger on the glass catches the glide where it is, like native momentum
+    cs.running = false; cs.cur = cs.tgt = window.pageYOffset;
+    touch = { x: p.clientX, y: p.clientY, lastY: p.clientY, mode: 0, hist: [{ y: p.clientY, t: e.timeStamp }] };
+  }, { passive: true });
+  window.addEventListener('touchmove', function (e) {
+    if (!touch || e.touches.length !== 1) { touch = null; return; }
+    var p = e.touches[0];
+    if (!touch.mode) {
+      var ax = Math.abs(p.clientX - touch.x), ay = Math.abs(p.clientY - touch.y);
+      if (ax < 6 && ay < 6) return;
+      touch.mode = ay > ax ? 1 : 2;   // 1: vertical, ours; 2: sideways, native (the slider)
+      touch.lastY = p.clientY;
+    }
+    if (touch.mode !== 1) return;
+    e.preventDefault();
+    var d = touch.lastY - p.clientY; touch.lastY = p.clientY;
+    touch.hist.push({ y: p.clientY, t: e.timeStamp }); if (touch.hist.length > 6) touch.hist.shift();
+    push(d);
+  }, { passive: false });
+  window.addEventListener('touchend', function (e) {
+    if (touch && touch.mode === 1) {
+      // let go: carry on briefly in the direction of the flick (still under the top speed)
+      var h = touch.hist, a = h[0], b = h[h.length - 1], span = b.t - a.t;
+      if (span > 0 && e.timeStamp - b.t < 90) push((a.y - b.y) / span * 280);
+    }
+    touch = null;
+  }, { passive: true });
+  window.addEventListener('touchcancel', function () { touch = null; }, { passive: true });
+  window.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    var el = e.target, tag = el && el.tagName, k = e.key, d = 0;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el && el.isContentEditable)) return;
+    if (k === 'ArrowDown') d = 90; else if (k === 'ArrowUp') d = -90;
+    else if (k === 'PageDown') d = vh * .85; else if (k === 'PageUp') d = -vh * .85;
+    else if (k === ' ' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'SUMMARY') d = (e.shiftKey ? -1 : 1) * vh * .85;
+    else return;
+    e.preventDefault();
+    syncIfIdle();
+    push(d, Math.abs(d) / vh + .05);   // a key press always gets its full distance
+  });
+
   measure(); frame();
   window.addEventListener('scroll', request, { passive: true });
   window.addEventListener('resize', function () {
